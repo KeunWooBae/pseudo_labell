@@ -1,0 +1,1424 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>가명정보 태깅 시각화 및 수정 도구</title>
+    <style>
+        body {
+            font-family: 'Malgun Gothic', sans-serif;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        .file-input {
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+
+        .control-panel {
+            margin: 20px 0;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 5px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .control-group label {
+            font-weight: bold;
+            color: #333;
+            font-size: 14px;
+        }
+
+        .control-group select {
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .text-display {
+            margin: 20px 0;
+            padding: 20px;
+            background: #fff;
+            border: 2px solid #dee2e6;
+            border-radius: 5px;
+            min-height: 200px;
+            line-height: 1.8;
+            font-size: 16px;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .editable-text {
+            outline: none;
+            border: 2px solid #007bff;
+            border-radius: 5px;
+            padding: 15px;
+            background: #fff;
+            min-height: 300px;
+            line-height: 1.8;
+            font-size: 16px;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .utterance-container {
+            display: flex;
+            align-items: flex-start;
+            gap: 5px;
+            margin: 0 0 12px 0;
+            padding: 5px 10px;
+            border-left: 3px solid transparent;
+            transition: all 0.2s;
+            min-height: 1.5em;
+        }
+
+        .utterance-container:hover {
+            background-color: #f8f9fa;
+            border-left-color: #007bff;
+        }
+
+        .utterance-container:focus-within {
+            background-color: #e8f0fe;
+        }
+
+        .utterance-line {
+            flex: 1;
+            padding: 0;
+            margin: 0;
+            border: none;
+            outline: none;
+            min-height: 1.5em;
+        }
+
+        .utterance-divider {
+            height: 8px;
+            margin: 0;
+            padding: 0;
+            background-color: transparent;
+            border: none;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.2s;
+        }
+
+        .utterance-divider:hover {
+            background-color: #007bff;
+        }
+
+        .utterance-divider:hover::before {
+            content: '';
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            width: 20px;
+            height: 20px;
+            background-color: #007bff;
+            border-radius: 50%;
+            opacity: 0.3;
+        }
+
+        .spk-select-popup {
+            position: fixed;
+            background: white;
+            border: 2px solid #007bff;
+            border-radius: 8px;
+            padding: 15px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            z-index: 1000;
+            min-width: 200px;
+        }
+
+        .spk-select-popup h4 {
+            margin: 0 0 10px 0;
+            font-size: 14px;
+            color: #333;
+        }
+
+        .spk-select-options {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .spk-select-option {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .spk-select-option:hover {
+            background-color: #f0f0f0;
+            border-color: #007bff;
+        }
+
+        .spk-select-option.selected {
+            background-color: #007bff;
+            color: white;
+            border-color: #007bff;
+        }
+
+        .pii-highlight {
+            padding: 2px 4px;
+            border-radius: 3px;
+            cursor: pointer;
+            position: relative;
+            font-weight: 500;
+            border: 2px solid;
+        }
+
+        .pii-highlight:hover {
+            opacity: 0.8;
+        }
+
+        .spk-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-right: 5px;
+            cursor: pointer;
+            user-select: none;
+        }
+        
+        .spk-badge input[type="radio"] {
+            margin: 0 2px;
+            cursor: pointer;
+        }
+        
+        .spk-badge label {
+            font-size: 12px;
+            font-weight: normal;
+            margin-left: 2px;
+            cursor: pointer;
+        }
+
+        .spk-0 {
+            background-color: #ff6b6b;
+            color: white;
+        }
+
+        .spk-1 {
+            background-color: #4ecdc4;
+            color: white;
+        }
+
+        .spk-other {
+            background-color: #95a5a6;
+            color: white;
+        }
+
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin: 20px 0;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 5px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 3px;
+            border: 2px solid;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .stat-card {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 24px;
+            font-weight: bold;
+            color: #007bff;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .save-button {
+            background: #28a745;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin: 20px 0;
+            width: 100%;
+            transition: background-color 0.2s ease;
+        }
+
+        .save-button:hover {
+            background: #218838;
+        }
+
+        .save-button:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+        }
+
+        .error {
+            color: #dc3545;
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 10px 0;
+            display: none;
+        }
+
+        .tooltip {
+            position: absolute;
+            background: #333;
+            color: white;
+            padding: 8px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            z-index: 1000;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+
+        .tooltip.show {
+            opacity: 1;
+        }
+
+        .utterance-section {
+            margin: 20px 0;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 5px;
+        }
+
+        .utterance-item {
+            margin: 10px 0;
+            padding: 10px;
+            background: white;
+            border-radius: 4px;
+            border-left: 4px solid #007bff;
+        }
+
+        .utterance-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 5px;
+        }
+
+        .utterance-msg {
+            margin-top: 5px;
+            padding: 8px;
+            background: #fff;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        .tab-container {
+            margin: 20px 0;
+        }
+
+        .tab-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+            border-bottom: 2px solid #dee2e6;
+        }
+
+        .tab-btn {
+            padding: 10px 20px;
+            background: #f8f9fa;
+            border: none;
+            border-bottom: 3px solid transparent;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            color: #666;
+            transition: all 0.2s ease;
+        }
+
+        .tab-btn:hover {
+            background: #e9ecef;
+            color: #333;
+        }
+
+        .tab-btn.active {
+            background: white;
+            color: #007bff;
+            border-bottom-color: #007bff;
+        }
+
+        .tab-content {
+            padding: 20px;
+            background: white;
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+        }
+
+        .text-display {
+            margin: 0;
+            padding: 20px;
+            background: #fff;
+            border: 2px solid #dee2e6;
+            border-radius: 5px;
+            min-height: 200px;
+            line-height: 1.8;
+            font-size: 16px;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>가명정보 태깅 시각화 및 수정 도구</h1>
+        
+        <div class="file-input" style="text-align: center; margin-bottom: 20px;">
+            <button onclick="loadNextFile()" style="padding: 15px 30px; font-size: 18px; background: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: bold;">
+                🚀 작업 시작 (파일 불러오기)
+            </button>
+            <p style="margin-top: 10px; color: #666;">app.py가 실행 중이어야 합니다</p>
+        </div>
+
+        <div class="control-panel" id="controlPanel" style="display: none;">
+            <div class="control-group">
+                <label for="categorySelect">카테고리 (category)</label>
+                <select id="categorySelect" onchange="updateSenarioOptions()">
+                    <option value="">선택하세요</option>
+                    <option value="보이스피싱">보이스피싱</option>
+                    <option value="스팸">스팸</option>
+                    <option value="알 수 없음">알 수 없음</option>
+                </select>
+            </div>
+            <div class="control-group">
+                <label for="senarioSelect">시나리오 (senario)</label>
+                <select id="senarioSelect">
+                    <option value="">카테고리를 먼저 선택하세요</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="control-panel" id="spkMappingPanel" style="display: none;">
+            <div class="control-group" style="width: 100%;">
+                <label>화자 매핑</label>
+                <div id="spkMappingContainer" style="display: flex; flex-wrap: wrap; gap: 20px; align-items: center;"></div>
+            </div>
+        </div>
+
+        <div id="progressInfo" class="stats" style="display: none; margin-bottom: 10px;">
+            <div class="stat-card">
+                <div class="stat-number" id="progressText">-</div>
+                <div class="stat-label">작업 진행률</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="currentFileText" style="font-size: 14px; word-break: break-all;">-</div>
+                <div class="stat-label">현재 파일</div>
+            </div>
+        </div>
+
+        <div id="stats" class="stats" style="display: none;">
+            <div class="stat-card">
+                <div class="stat-number" id="totalPii">0</div>
+                <div class="stat-label">총 PII 개수</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="uniqueTypes">0</div>
+                <div class="stat-label">PII 타입 종류</div>
+            </div>
+        </div>
+
+        <div id="legend" class="legend" style="display: none;"></div>
+        
+        <div class="tab-container" style="margin: 20px 0;">
+            <h3>텍스트 수정</h3>
+            <div id="editableText" class="editable-text" style="display: none;"></div>
+        </div>
+
+        <div style="margin: 20px 0; display: flex; flex-direction: column; align-items: center; gap: 10px;">
+            <div id="error" class="error"></div>
+            <div style="display: flex; gap: 10px; width: 100%; max-width: 500px;">
+                <button id="undoButton" class="save-button" style="display: none; background: #6c757d; flex: 1;" onclick="undoLastFile()">이전 작업 되돌리기</button>
+                <button id="saveButton" class="save-button" style="display: none; flex: 1;" onclick="saveFile()">수정 후 저장</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentData = null;
+        let originalFullMsg = '';
+        let entities = [];
+        let utterances = [];
+        let currentFilename = '';
+        let spkMapping = { 0: '피의자', 1: '피해자' };
+        const SERVER_URL = 'http://localhost:5000';
+
+        const senarioOptions = {
+            '보이스피싱': [
+                '공공기관 사칭형 대화',
+                '금융기관 사칭형 대화',
+                '기업/서비스 사칭형 대화',
+                '자금 이체 유도형 대화',
+                '자녀 납치형 대화',
+                '가상자산(코인) 이체 유도형 대화',
+                '저금리 대출 빙자형 대화',
+                '지인 사칭형 대화',
+                '카드 배송 사칭형 대화',
+                '통신사 사칭 대화',
+                '환급금/피해금 지급 대화',
+                '그 외 보이스피싱 대화'
+            ],
+            '스팸': [
+                '대출안내 대화',
+                '보험광고 대화',
+                '불법도박 대화',
+                '여론조사 대화',
+                '이벤트 당첨 사칭 대화',
+                '인터넷 판매 대화',
+                '카드광고 대화',
+                '코인/주식 투자 권유',
+                '다단계 광고 대화',
+                '그 외 광고 대화'
+            ],
+            '알 수 없음': [
+                '알 수 없음'
+            ]
+        };
+
+        function updateSenarioOptions() {
+            const categorySelect = document.getElementById('categorySelect');
+            const senarioSelect = document.getElementById('senarioSelect');
+            const selectedCategory = categorySelect.value;
+
+            senarioSelect.innerHTML = '';
+
+            if (!selectedCategory) {
+                senarioSelect.innerHTML = '<option value="">카테고리를 먼저 선택하세요</option>';
+                buildSpkMappingUI();
+                return;
+            }
+
+            // category가 "알 수 없음"으로 변경되면 spkMapping 초기화
+            if (selectedCategory === '알 수 없음') {
+                spkMapping = {};
+            }
+
+            const options = senarioOptions[selectedCategory] || [];
+            options.forEach(option => {
+                const optionElement = document.createElement('option');
+                optionElement.value = option;
+                optionElement.textContent = option;
+                senarioSelect.appendChild(optionElement);
+            });
+            
+            buildSpkMappingUI();
+            
+            // 배지만 업데이트 (텍스트 수정 내용 유지)
+            if (originalFullMsg && entities.length > 0) {
+                updateSpkBadges();
+            }
+        }
+
+        const colorPalette = [
+            { color: '#ffebee', border: '#c62828' },
+            { color: '#e3f2fd', border: '#1565c0' },
+            { color: '#f3e5f5', border: '#6a1b9a' },
+            { color: '#e8f5e9', border: '#2e7d32' },
+            { color: '#fff3e0', border: '#e65100' },
+            { color: '#fce4ec', border: '#e91e63' },
+            { color: '#e0f2f1', border: '#009688' }
+        ];
+
+        const piiTypes = new Map();
+        const methodMap = new Map();
+
+        async function loadNextFile() {
+            try {
+                // [캐시 방지] URL 뒤에 timestamp를 붙여서 매번 새로운 요청으로 인식
+                const timestamp = new Date().getTime();
+                const res = await fetch(`${SERVER_URL}/api/next?t=${timestamp}`);
+                const result = await res.json();
+
+                if (result.status === 'empty') {
+                    alert('🎉 할당된 모든 작업을 완료했습니다! output 폴더를 압축해서 제출해주세요.');
+                    document.getElementById('progressInfo').style.display = 'block';
+                    document.getElementById('progressText').textContent = '작업 완료';
+                    document.getElementById('currentFileText').textContent = '';
+                    
+                    // 이전 작업 되돌리기 버튼은 활성화 유지
+                    document.getElementById('undoButton').style.display = 'block';
+                    
+                    return;
+                }
+
+                currentFilename = result.filename;
+                loadFileData(result.data);
+
+                // 진행률 및 파일명 표시
+                document.getElementById('progressInfo').style.display = 'block';
+                document.getElementById('progressText').textContent = result.progress || '-';
+                document.getElementById('currentFileText').textContent = currentFilename;
+
+                // 버튼 활성화
+                document.getElementById('saveButton').style.display = 'block';
+                document.getElementById('undoButton').style.display = 'block';
+                document.getElementById('controlPanel').style.display = 'grid';
+                document.getElementById('spkMappingPanel').style.display = 'grid';
+
+                // 스크롤을 상단으로 이동
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            } catch (e) {
+                alert('❌ 서버 연결 실패!\napp.py가 실행 중인지 확인해주세요.\n\n에러: ' + e.message);
+                console.error('서버 연결 오류:', e);
+            }
+        }
+
+        function loadFileData(data) {
+            try {
+                currentData = data;
+                    
+                    let results;
+                    
+                    if (data.response && data.response.result) {
+                        if (data.response.result.pseudonymized_entities) {
+                            results = {
+                                full_msg: data.response.result.results?.full_msg || '',
+                                utterances: data.response.result.results?.utterances || [],
+                                pseudonymized_entities: data.response.result.pseudonymized_entities
+                            };
+                        } else if (data.response.result.results && data.response.result.results.pseudonymized_entities) {
+                            results = data.response.result.results;
+                        } else if (data.response.result.results) {
+                            results = {
+                                full_msg: data.response.result.results.full_msg || '',
+                                utterances: data.response.result.results.utterances || [],
+                                pseudonymized_entities: data.response.result.pseudonymized_entities || []
+                            };
+                        } else {
+                            throw new Error('딥핑소스 형식에서 pseudonymized_entities를 찾을 수 없습니다.');
+                        }
+                    } else if (data.results) {
+                        results = data.results;
+                    } else {
+                        throw new Error('지원하지 않는 데이터 형식입니다.');
+                    }
+                    
+                    if (!results || !results.full_msg) {
+                        throw new Error('올바른 가명정보 태깅 구조가 아닙니다.');
+                    }
+
+                    entities = normalizeEntities(results.pseudonymized_entities || results.pii_tags || []);
+                    utterances = results.utterances || [];
+                    originalFullMsg = results.full_msg;
+
+                    if (utterances.length === 0) {
+                        throw new Error('utterances가 비어있습니다. 올바른 파일 형식이 아닙니다.');
+                    }
+
+                    buildDynamicMappings(entities);
+                    
+                    const uniqueSpks = [...new Set(utterances.map(u => u.spk))].sort((a, b) => a - b);
+                    spkMapping = {};
+                    // 기본값 설정하지 않음 - 사용자가 반드시 선택하도록 함
+                    
+                    displayData();
+                    
+                    document.getElementById('error').style.display = 'none';
+                    document.getElementById('controlPanel').style.display = 'grid';
+                    document.getElementById('spkMappingPanel').style.display = 'grid';
+                    document.getElementById('saveButton').style.display = 'block';
+                    
+                    buildSpkMappingUI();
+                    
+            } catch (error) {
+                showError('파일 로드 오류: ' + error.message);
+                console.error('파일 로드 오류:', error);
+            }
+        }
+
+        function normalizeEntities(entities) {
+            return entities.map(entity => ({
+                entity_id: entity.entity_id || entity.pii_tag_id,
+                pii_type: entity.pii_type,
+                pseudonym: entity.pseudonym || entity.pseudonymization,
+                pseudonymization_method: entity.pseudonymization_method,
+                mentions: entity.mentions.map(mention => ({
+                    char_start: mention.start || mention.char_start,
+                    char_end: mention.end || mention.char_end
+                }))
+            }));
+        }
+
+
+        function buildDynamicMappings(entities) {
+            const uniqueTypes = [...new Set(entities.map(e => e.pii_type))];
+            piiTypes.clear();
+            
+            uniqueTypes.forEach((type, index) => {
+                const colorIndex = index % colorPalette.length;
+                const colorInfo = colorPalette[colorIndex];
+                piiTypes.set(type, {
+                    ...colorInfo,
+                    label: type
+                });
+            });
+
+            const uniqueMethods = [...new Set(entities.map(e => e.pseudonymization_method))];
+            methodMap.clear();
+            
+            uniqueMethods.forEach(method => {
+                methodMap.set(method, getKoreanMethod(method));
+            });
+        }
+
+        function getKoreanMethod(method) {
+            const methodMap = {
+                'REPLACE': '대체',
+                'SYNTHETIC_REPLACEMENT': '합성 대체',
+                'RANDOMIZATION': '무작위화',
+                'MASKING': '마스킹',
+                'GENERALIZATION': '일반화',
+                'SUPPRESSION': '억제',
+                'PERTURBATION': '섭동',
+                'SWAPPING': '교체',
+                'ROUNDING': '반올림',
+                'HASHING': '해싱',
+                'ENCRYPTION': '암호화',
+                'TOKENIZATION': '토큰화',
+                'ORIGINAL': '원본'
+            };
+            return methodMap[method] || method;
+        }
+
+        function displayData() {
+            showStats();
+            createLegend();
+            highlightTextForEdit(originalFullMsg, entities);
+        }
+
+        function highlightTextForEdit(fullMsg, entities) {
+            const editableDiv = document.getElementById('editableText');
+            editableDiv.innerHTML = '';
+            
+            const allMentions = [];
+            entities.forEach(entity => {
+                entity.mentions.forEach(mention => {
+                    if (mention.char_start < 0 || mention.char_end < 0 || 
+                        mention.char_start >= mention.char_end || 
+                        mention.char_end > fullMsg.length) {
+                        return;
+                    }
+                    
+                    allMentions.push({
+                        ...mention,
+                        piiType: entity.pii_type,
+                        entityId: entity.entity_id,
+                        pseudonym: entity.pseudonym,
+                        method: entity.pseudonymization_method
+                    });
+                });
+            });
+
+            allMentions.sort((a, b) => a.char_start - b.char_start);
+
+            let searchStart = 0;
+
+            utterances.forEach((utterance, idx) => {
+                const msg = utterance.msg || '';
+                if (!msg) {
+                    return;
+                }
+                
+                const utteranceStart = fullMsg.indexOf(msg, searchStart);
+                if (utteranceStart === -1) {
+                    return;
+                }
+                const utteranceEnd = utteranceStart + msg.length;
+                
+                // 컨테이너 생성
+                const container = document.createElement('div');
+                container.className = 'utterance-container';
+                container.dataset.spk = utterance.spk;
+                
+                // spk 배지 생성 (편집 불가능한 별도 요소)
+                const category = document.getElementById('categorySelect')?.value || '';
+                const spkLabel = category === '알 수 없음' ? `spk${utterance.spk}` : (spkMapping[utterance.spk] || `spk${utterance.spk}`);
+                const spkClass = utterance.spk === 0 ? 'spk-0' : (utterance.spk === 1 ? 'spk-1' : 'spk-other');
+                
+                const badge = document.createElement('span');
+                badge.className = `spk-badge ${spkClass}`;
+                badge.style.marginRight = '5px';
+                badge.style.userSelect = 'none';
+                badge.textContent = spkLabel;
+                
+                // 편집 가능한 텍스트 블록 생성
+                const block = document.createElement('div');
+                block.className = 'utterance-line';
+                block.contentEditable = 'true';
+                
+                const utteranceMentions = allMentions.filter(m => 
+                    m.char_start >= utteranceStart && m.char_end <= utteranceEnd
+                );
+
+                let innerHTML = '';
+                let uttPos = utteranceStart;
+                
+                utteranceMentions.forEach(mention => {
+                    if (mention.char_start < uttPos) {
+                        return;
+                    }
+
+                    innerHTML += escapeHtml(fullMsg.substring(uttPos, mention.char_start));
+                    
+                    const highlightedPart = fullMsg.substring(mention.char_start, mention.char_end);
+                    const typeInfo = piiTypes.get(mention.piiType) || { color: '#ddd', border: '#999' };
+                    
+                    innerHTML += `<span class="pii-highlight pii-${mention.piiType}" 
+                        style="background-color: ${typeInfo.color}; border-color: ${typeInfo.border};"
+                        data-pii-type="${mention.piiType}"
+                        data-entity-id="${mention.entityId}"
+                        data-pseudonym="${escapeHtml(mention.pseudonym)}"
+                        data-method="${mention.method}"
+                        onmouseover="showTooltip(event, this)"
+                        onmouseout="hideTooltip()">${escapeHtml(highlightedPart)}</span>`;
+                    
+                    uttPos = mention.char_end;
+                });
+
+                innerHTML += escapeHtml(fullMsg.substring(uttPos, utteranceEnd));
+                
+                block.innerHTML = innerHTML;
+                
+                // 컨테이너에 배지와 블록 추가
+                container.appendChild(badge);
+                container.appendChild(block);
+                editableDiv.appendChild(container);
+                
+                // 사이 공간 divider 추가
+                const divider = document.createElement('div');
+                divider.className = 'utterance-divider';
+                divider.title = '클릭하여 새 발화 추가';
+                divider.onclick = (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    showSpkSelectPopup(divider, container);
+                };
+                editableDiv.appendChild(divider);
+                
+                searchStart = utteranceEnd;
+            });
+
+            editableDiv.style.display = 'block';
+        }
+
+        function showSpkSelectPopup(divider, insertAfterContainer) {
+            // 기존 팝업 제거
+            const existingPopup = document.querySelector('.spk-select-popup');
+            if (existingPopup) {
+                existingPopup.remove();
+            }
+
+            const category = document.getElementById('categorySelect')?.value || '';
+            // 현재 DOM에 있는 모든 utterance-container의 spk 값 수집 (새로 추가된 것 포함)
+            const editableDiv = document.getElementById('editableText');
+            const containers = editableDiv ? editableDiv.querySelectorAll('.utterance-container') : [];
+            const currentSpks = Array.from(containers).map(c => parseInt(c.dataset.spk));
+            // input 파일의 기존 spk 값과 현재 DOM의 spk 값을 합쳐서 중복 제거
+            const originalSpks = [...new Set(utterances.map(u => u.spk))];
+            const allSpks = [...new Set([...originalSpks, ...currentSpks])].sort((a, b) => a - b);
+            const newSpkOptions = allSpks;
+
+            const popup = document.createElement('div');
+            popup.className = 'spk-select-popup';
+            
+            const rect = divider.getBoundingClientRect();
+            popup.style.left = (rect.left + rect.width / 2 - 100) + 'px';
+            popup.style.top = (rect.top + rect.height / 2 - 50) + 'px';
+
+            let html = '<h4>화자 선택</h4><div class="spk-select-options">';
+            
+            newSpkOptions.forEach(spk => {
+                const spkLabel = category === '알 수 없음' ? `spk${spk}` : 
+                    (spkMapping[spk] ? spkMapping[spk] : `spk${spk}`);
+                html += `<div class="spk-select-option" data-spk="${spk}">${spkLabel}</div>`;
+            });
+            
+            html += '</div>';
+            popup.innerHTML = html;
+
+            // 옵션 클릭 이벤트
+            popup.querySelectorAll('.spk-select-option').forEach(option => {
+                option.addEventListener('click', () => {
+                    const selectedSpk = parseInt(option.dataset.spk);
+                    createNewUtterance(insertAfterContainer, selectedSpk);
+                    popup.remove();
+                });
+            });
+
+            // 외부 클릭 시 팝업 제거
+            const closePopup = (e) => {
+                if (!popup.contains(e.target) && e.target !== divider) {
+                    popup.remove();
+                    document.removeEventListener('click', closePopup);
+                }
+            };
+            setTimeout(() => document.addEventListener('click', closePopup), 100);
+
+            document.body.appendChild(popup);
+        }
+
+        function createNewUtterance(insertAfterContainer, spk) {
+            const editableDiv = document.getElementById('editableText');
+            const category = document.getElementById('categorySelect')?.value || '';
+            
+            // 새 컨테이너 생성
+            const container = document.createElement('div');
+            container.className = 'utterance-container';
+            container.dataset.spk = spk;
+            
+            // spk 배지 생성
+            const spkLabel = category === '알 수 없음' ? `spk${spk}` : (spkMapping[spk] || `spk${spk}`);
+            const spkClass = spk === 0 ? 'spk-0' : (spk === 1 ? 'spk-1' : 'spk-other');
+            
+            const badge = document.createElement('span');
+            badge.className = `spk-badge ${spkClass}`;
+            badge.style.marginRight = '5px';
+            badge.style.userSelect = 'none';
+            badge.textContent = spkLabel;
+            
+            // 편집 가능한 빈 텍스트 블록 생성
+            const block = document.createElement('div');
+            block.className = 'utterance-line';
+            block.contentEditable = 'true';
+            block.innerHTML = '';
+            
+            // 컨테이너에 배지와 블록 추가
+            container.appendChild(badge);
+            container.appendChild(block);
+            
+            // 사이 공간 divider 추가
+            const divider = document.createElement('div');
+            divider.className = 'utterance-divider';
+            divider.title = '클릭하여 새 발화 추가';
+            divider.onclick = (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                showSpkSelectPopup(divider, container);
+            };
+            
+            // insertAfterContainer 다음에 삽입
+            if (insertAfterContainer && insertAfterContainer.nextSibling) {
+                // insertAfterContainer 다음에 divider가 있다면 그 앞에 삽입
+                const nextDivider = insertAfterContainer.nextSibling;
+                if (nextDivider && nextDivider.classList.contains('utterance-divider')) {
+                    editableDiv.insertBefore(container, nextDivider);
+                    editableDiv.insertBefore(divider, container.nextSibling);
+                } else {
+                    editableDiv.insertBefore(container, nextDivider);
+                    editableDiv.insertBefore(divider, container.nextSibling);
+                }
+            } else {
+                editableDiv.appendChild(container);
+                editableDiv.appendChild(divider);
+            }
+            
+            // 새 블록에 포커스
+            setTimeout(() => {
+                block.focus();
+                const range = document.createRange();
+                range.selectNodeContents(block);
+                range.collapse(false);
+                const selection = window.getSelection();
+                selection.removeAllRanges();
+                selection.addRange(range);
+            }, 10);
+        }
+
+        function showStats() {
+            const totalEntities = entities.length;
+            const uniqueTypes = new Set(entities.map(entity => entity.pii_type)).size;
+
+            document.getElementById('totalPii').textContent = totalEntities;
+            document.getElementById('uniqueTypes').textContent = uniqueTypes;
+            
+            document.getElementById('stats').style.display = 'grid';
+        }
+
+        function createLegend() {
+            const usedTypes = [...new Set(entities.map(entity => entity.pii_type))];
+            
+            const legendHtml = usedTypes.map(type => {
+                const typeInfo = piiTypes.get(type) || { color: '#ddd', border: '#999', label: type };
+                return `
+                    <div class="legend-item">
+                        <div class="legend-color" style="background-color: ${typeInfo.color}; border-color: ${typeInfo.border};"></div>
+                        <span>${typeInfo.label}</span>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('legend').innerHTML = legendHtml;
+            document.getElementById('legend').style.display = 'flex';
+        }
+
+
+
+        function buildSpkMappingUI() {
+            const container = document.getElementById('spkMappingContainer');
+            if (!container) return;
+            
+            const uniqueSpks = [...new Set(utterances.map(u => u.spk))].sort((a, b) => a - b);
+            container.innerHTML = '';
+            
+            const category = document.getElementById('categorySelect')?.value || '';
+            const isDisabled = !category || category === '알 수 없음';
+            
+            uniqueSpks.forEach(spk => {
+                const spkDiv = document.createElement('div');
+                spkDiv.style.display = 'flex';
+                spkDiv.style.alignItems = 'center';
+                spkDiv.style.gap = '10px';
+                
+                const label = document.createElement('span');
+                label.style.fontWeight = 'bold';
+                label.textContent = `spk${spk}:`;
+                // 선택되지 않은 경우 빨간색으로 표시
+                if (!isDisabled && !spkMapping[spk]) {
+                    label.style.color = '#dc3545';
+                }
+                spkDiv.appendChild(label);
+                
+                const radioGroup = document.createElement('div');
+                radioGroup.style.display = 'flex';
+                radioGroup.style.gap = '10px';
+                
+                // 카테고리에 따라 매핑 옵션 변경
+                const mappingOptions = category === '스팸' ? ['송신자', '수신자'] : ['피의자', '피해자'];
+                
+                mappingOptions.forEach((mappingLabel, idx) => {
+                    const labelEl = document.createElement('label');
+                    labelEl.style.display = 'flex';
+                    labelEl.style.alignItems = 'center';
+                    labelEl.style.gap = '5px';
+                    labelEl.style.cursor = isDisabled ? 'not-allowed' : 'pointer';
+                    labelEl.style.opacity = isDisabled ? '0.5' : '1';
+                    
+                    const radio = document.createElement('input');
+                    radio.type = 'radio';
+                    radio.name = `spk${spk}Mapping`;
+                    radio.value = idx === 0 ? '0' : '1';
+                    radio.disabled = isDisabled;
+                    // 기본값 선택하지 않음 - 사용자가 반드시 선택하도록 함
+                    radio.checked = spkMapping[spk] === mappingLabel;
+                    radio.onchange = () => updateSpkMapping(spk, idx === 0 ? 0 : 1);
+                    
+                    const span = document.createElement('span');
+                    span.textContent = mappingLabel;
+                    
+                    labelEl.appendChild(radio);
+                    labelEl.appendChild(span);
+                    radioGroup.appendChild(labelEl);
+                });
+                
+                spkDiv.appendChild(radioGroup);
+                container.appendChild(spkDiv);
+            });
+            
+            // 시각적 피드백 업데이트
+            updateSpkMappingVisualFeedback();
+        }
+
+        function updateSpkMapping(spkValue, mappingValue) {
+            const category = document.getElementById('categorySelect')?.value || '';
+            if (!category || category === '알 수 없음') {
+                return;
+            }
+            
+            // 카테고리에 따라 매핑 레이블 변경
+            const mappingLabel = category === '스팸' 
+                ? (mappingValue === 0 ? '송신자' : '수신자')
+                : (mappingValue === 0 ? '피의자' : '피해자');
+            spkMapping[spkValue] = mappingLabel;
+            
+            // 매핑 상태 업데이트 후 시각적 피드백
+            updateSpkMappingVisualFeedback();
+            
+            // 배지만 업데이트 (텍스트 수정 내용 유지)
+            updateSpkBadges();
+        }
+
+        function updateSpkBadges() {
+            const editableDiv = document.getElementById('editableText');
+            if (!editableDiv) return;
+            
+            const containers = editableDiv.querySelectorAll('.utterance-container');
+            const category = document.getElementById('categorySelect')?.value || '';
+            
+            containers.forEach(container => {
+                const spk = parseInt(container.dataset.spk);
+                const badge = container.querySelector('.spk-badge');
+                if (!badge) return;
+                
+                // 배지 텍스트 업데이트
+                const spkLabel = category === '알 수 없음' ? `spk${spk}` : (spkMapping[spk] || `spk${spk}`);
+                badge.textContent = spkLabel;
+                
+                // 배지 클래스 업데이트 (색상 유지)
+                badge.className = `spk-badge ${spk === 0 ? 'spk-0' : (spk === 1 ? 'spk-1' : 'spk-other')}`;
+            });
+        }
+
+        function updateSpkMappingVisualFeedback() {
+            const category = document.getElementById('categorySelect')?.value || '';
+            if (!category || category === '알 수 없음') {
+                return;
+            }
+            
+            const uniqueSpks = [...new Set(utterances.map(u => u.spk))].sort((a, b) => a - b);
+            const mappedValues = uniqueSpks.map(spk => spkMapping[spk]).filter(v => v !== undefined);
+            
+            // 각 spk 라벨에 시각적 피드백 추가
+            uniqueSpks.forEach(spk => {
+                const container = document.getElementById('spkMappingContainer');
+                if (!container) return;
+                
+                const spkDivs = container.querySelectorAll('div');
+                spkDivs.forEach(div => {
+                    const label = div.querySelector('span');
+                    if (label && label.textContent.startsWith(`spk${spk}:`)) {
+                        if (!spkMapping[spk]) {
+                            label.style.color = '#dc3545';
+                            label.style.fontWeight = 'bold';
+                        } else {
+                            label.style.color = '';
+                            label.style.fontWeight = 'bold'; // 기본값 유지
+                        }
+                    }
+                });
+            });
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('error');
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+        }
+
+        function showTooltip(event, element) {
+            const tooltip = document.createElement('div');
+            tooltip.className = 'tooltip show';
+            
+            const methodText = methodMap.get(element.dataset.method) || element.dataset.method;
+            
+            tooltip.innerHTML = `
+                <strong>${element.dataset.piiType}</strong><br>
+                엔티티 ID: ${element.dataset.entityId}<br>
+                가명처리: ${element.dataset.pseudonym}<br>
+                방법: ${methodText}
+            `;
+            
+            document.body.appendChild(tooltip);
+            
+            const rect = element.getBoundingClientRect();
+            tooltip.style.left = rect.left + 'px';
+            tooltip.style.top = (rect.top - tooltip.offsetHeight - 5) + 'px';
+        }
+
+        function hideTooltip() {
+            const tooltip = document.querySelector('.tooltip');
+            if (tooltip) {
+                tooltip.remove();
+            }
+        }
+
+        function mergeConsecutiveUtterances(utterances) {
+            if (utterances.length === 0) {
+                return [];
+            }
+
+            const merged = [];
+            let current = { ...utterances[0] };
+            // parseInt 제거: 문자열 spk("송신자", "피의자")도 올바르게 비교되도록
+            current.spk = (current.spk !== undefined && current.spk !== null) ? current.spk : 0;
+            current.msg = (current.msg || '').trim();
+
+            for (let i = 1; i < utterances.length; i++) {
+                const next = utterances[i];
+                // parseInt 제거: 문자열 spk도 올바르게 비교
+                const nextSpk = (next.spk !== undefined && next.spk !== null) ? next.spk : 0;
+                const nextMsg = (next.msg || '').trim();
+                
+                // 같은 spk이고 메시지가 있으면 합치기 (띄어쓰기 하나 추가)
+                if (current.spk === nextSpk && nextMsg.length > 0) {
+                    if (current.msg.length > 0) {
+                        current.msg = current.msg + ' ' + nextMsg;
+                    } else {
+                        current.msg = nextMsg;
+                    }
+                } else {
+                    // 다른 spk이거나 빈 메시지면 현재까지 합친 것을 저장하고 다음으로
+                    if (current.msg.length > 0) {
+                        merged.push(current);
+                    }
+                    current = { ...next };
+                    current.spk = nextSpk;
+                    current.msg = nextMsg;
+                }
+            }
+
+            // 마지막 utterance 저장
+            if (current.msg.length > 0) {
+                merged.push(current);
+            }
+            return merged;
+        }
+
+        async function saveFile() {
+            if (!currentData) {
+                showError('저장할 데이터가 없습니다.');
+                return;
+            }
+
+            const category = document.getElementById('categorySelect').value;
+            const senario = document.getElementById('senarioSelect').value;
+
+            if (!category || !senario) {
+                showError('카테고리와 시나리오를 모두 선택해주세요.');
+                return;
+            }
+
+            // 화자 매핑 검증 (category가 '알 수 없음'이 아닌 경우)
+            if (category !== '알 수 없음') {
+                const uniqueSpks = [...new Set(utterances.map(u => u.spk))].sort((a, b) => a - b);
+                const mappedValues = uniqueSpks.map(spk => spkMapping[spk]).filter(v => v !== undefined);
+                
+                // 모든 spk가 매핑되었는지 확인
+                if (mappedValues.length !== uniqueSpks.length) {
+                    const unmappedSpks = uniqueSpks.filter(spk => !spkMapping[spk]);
+                    showError(`모든 화자의 역할을 선택해주세요. (선택되지 않은 화자: ${unmappedSpks.map(s => `spk${s}`).join(', ')})`);
+                    return;
+                }
+                
+                // 역할 통일 검증 제거: 모든 spk가 하나의 역할로 통일되어도 저장 가능
+            }
+
+            const editableDiv = document.getElementById('editableText');
+            if (!editableDiv) {
+                showError('편집 영역을 찾을 수 없습니다. 파일을 다시 로드해주세요.');
+                return;
+            }
+            
+            const containers = editableDiv.querySelectorAll('.utterance-container');
+            
+            if (containers.length === 0) {
+                showError('저장할 발화 데이터가 없습니다. 텍스트 수정 탭을 열어주세요.');
+                return;
+            }
+            
+            let newUtterances = [];
+            
+            containers.forEach((container) => {
+                const block = container.querySelector('.utterance-line');
+                if (!block) return;
+                
+                let text = '';
+                
+                if (block.textContent !== null && block.textContent !== undefined) {
+                    text = block.textContent;
+                } else if (block.innerText !== null && block.innerText !== undefined) {
+                    text = block.innerText;
+                }
+                
+                text = text.replace(/\n/g, ' ').replace(/\s+/g, ' ').trim();
+                const spkAttr = container.dataset.spk;
+                const spk = (spkAttr !== undefined && spkAttr !== null) ? parseInt(spkAttr) : 0;
+                
+                if (text.length > 0) {
+                    newUtterances.push({
+                        spk: spk,
+                        msg: text
+                    });
+                }
+            });
+
+            if (newUtterances.length === 0) {
+                showError('utterances가 비어있습니다. 파일을 다시 로드해주세요.');
+                return;
+            }
+
+            // [핵심 수정] 화자 매핑을 병합 이전에 적용
+            // 모든 spk가 동일한 역할로 매핑된 경우에도 병합되도록
+            const mappedUtterances = newUtterances.map(u => {
+                let finalSpk;
+                if (category === '알 수 없음') {
+                    finalSpk = u.spk !== undefined ? u.spk : 0;
+                } else {
+                    // 화자 매핑 적용 (숫자 spk → 문자열 spk로 변환)
+                    finalSpk = spkMapping[u.spk] !== undefined ? spkMapping[u.spk] : (u.spk !== undefined ? u.spk : 0);
+                }
+                return {
+                    spk: finalSpk,
+                    msg: (u.msg || '').trim()
+                };
+            });
+
+            // 매핑된 spk 기준으로 병합 (모든 spk가 "송신자"로 통일되어도 합쳐짐)
+            const mergedUtterances = mergeConsecutiveUtterances(mappedUtterances);
+            const newFullMsg = mergedUtterances.map(u => (u.msg || '').trim()).filter(msg => msg.length > 0).join(' ');
+
+            const outputData = {
+                category: category,
+                senario: senario,
+                full_msg: newFullMsg,
+                utterances: mergedUtterances.filter(u => u.msg.length > 0)
+            };
+
+            // 서버로 저장 요청
+            try {
+                const res = await fetch(`${SERVER_URL}/api/save`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        filename: currentFilename,
+                        content: outputData
+                    })
+                });
+
+                const result = await res.json();
+
+                if (result.status === 'success') {
+                    // 화면 클리어
+                    const editableTextEl = document.getElementById('editableText');
+                    if (editableTextEl) {
+                        editableTextEl.innerHTML = '';
+                    }
+                    const errorEl = document.getElementById('error');
+                    if (errorEl) {
+                        errorEl.style.display = 'none';
+                    }
+                    
+                    // 스크롤을 상단으로 이동
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                    
+                    // 다음 파일 자동 로드
+                    loadNextFile();
+                } else {
+                    showError('저장 실패: ' + (result.message || '알 수 없는 오류'));
+                }
+            } catch (error) {
+                console.error('파일 저장 중 오류 발생:', error);
+                showError('파일 저장 중 오류가 발생했습니다: ' + error.message);
+            }
+        }
+
+        async function undoLastFile() {
+            if (!confirm('가장 최근에 저장한 작업을 되돌리시겠습니까?\n(원본 파일이 input 폴더로 복구되고, output 파일이 삭제됩니다)')) {
+                return;
+            }
+
+            try {
+                const res = await fetch(`${SERVER_URL}/api/undo`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+
+                const result = await res.json();
+
+                if (result.status === 'empty') {
+                    alert('되돌릴 작업이 없습니다.');
+                    return;
+                }
+
+                if (result.status === 'error') {
+                    showError('되돌리기 실패: ' + (result.message || '알 수 없는 오류'));
+                    return;
+                }
+
+                if (result.status === 'success') {
+                    alert(`작업이 되돌려졌습니다.\n파일: ${result.filename}\n\n다음 파일을 자동으로 로드합니다.`);
+                    
+                    // 화면 클리어
+                    const editableTextEl = document.getElementById('editableText');
+                    if (editableTextEl) {
+                        editableTextEl.innerHTML = '';
+                    }
+                    const errorEl = document.getElementById('error');
+                    if (errorEl) {
+                        errorEl.style.display = 'none';
+                    }
+                    
+                    // 스크롤을 상단으로 이동
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                    
+                    // 다음 파일 자동 로드
+                    loadNextFile();
+                }
+            } catch (error) {
+                console.error('되돌리기 중 오류 발생:', error);
+                showError('되돌리기 중 오류가 발생했습니다: ' + error.message);
+            }
+        }
+
+    </script>
+</body>
+</html>
+
